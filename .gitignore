@@ -1,0 +1,10 @@
+.env
+test_output/
+__pycache__/
+.DS_Store
+images/
+*.jpg
+*.stl
+config.yaml
+mymymymymy.png
+*.db

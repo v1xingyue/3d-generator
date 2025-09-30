@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成结果 - 图片转3D模型生成器</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .result-card {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .result-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .result-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .result-info {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .download-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 0.9em;
+            transition: transform 0.2s ease;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stl-viewer {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stl-viewer h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        #stl-container {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            background: #fafafa;
+            position: relative;
+        }
+        
+        .viewer-controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+            min-width: 80px;
+        }
+        
+        .control-group select {
+            padding: 8px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .control-group select:hover {
+            border-color: #5a6fd8;
+        }
+        
+        .loading-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .back-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 1em;
+            margin-top: 20px;
+            transition: background 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background: #5a6268;
+        }
+        
+        .error-message {
+            background: #ffe6e6;
+            color: #d32f2f;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 生成完成！</h1>
+            <p>您的3D模型已成功生成，可以查看和下载结果</p>
+        </div>
+        
+        <div class="content">
+            <div id="loading-message" class="loading-message" style="display: none;">
+                <div class="spinner"></div>
+                <div>正在加载结果文件...</div>
+            </div>
+            
+            <div id="error-message" class="error-message" style="display: none;"></div>
+            
+            <div id="results-container" style="display: none;">
+                <div class="results-grid" id="results-grid">
+                    <!-- 结果文件将在这里动态加载 -->
+                </div>
+                
+                <div class="stl-viewer">
+                    <h3>🔍 3D模型预览</h3>
+                    <div id="stl-container">
+                        <div class="loading-message">
+                            <div class="spinner"></div>
+                            <div>正在加载3D模型...</div>
+                        </div>
+                    </div>
+                    <div class="viewer-controls">
+                        <button class="control-btn" onclick="resetView()">重置视角</button>
+                        <button class="control-btn" onclick="toggleWireframe()">线框模式</button>
+                        <button class="control-btn" onclick="toggleAutoRotate()">自动旋转</button>
+                        
+                        <div class="control-group">
+                            <label>颜色选择:</label>
+                            <select id="color-selector" onchange="changeColor()">
+                                <option value="#667eea">默认蓝色</option>
+                                <option value="#4caf50">绿色</option>
+                                <option value="#f44336">红色</option>
+                                <option value="#ff9800">橙色</option>
+                                <option value="#9c27b0">紫色</option>
+                                <option value="#607d8b">灰色</option>
+                                <option value="#795548">棕色</option>
+                                <option value="#e91e63">粉色</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>材质选择:</label>
+                            <select id="material-selector" onchange="changeMaterial()">
+                                <option value="standard">标准材质</option>
+                                <option value="metal">金属材质</option>
+                                <option value="plastic">塑料材质</option>
+                                <option value="wood">木质材质</option>
+                                <option value="glass">玻璃材质</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>灯光设置:</label>
+                            <select id="lighting-selector" onchange="changeLighting()">
+                                <option value="default">默认灯光</option>
+                                <option value="bright">明亮灯光</option>
+                                <option value="soft">柔和灯光</option>
+                                <option value="dramatic">戏剧灯光</option>
+                                <option value="studio">工作室灯光</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
+                <a href="/" class="back-btn">返回首页</a>
+                <a href="/history" class="back-btn" style="background: #6c757d;">📚 历史记录</a>
+                <button onclick="openInBambu()" class="back-btn" style="background: #28a745;">🖨️ 拓竹打开</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = '{{ session_id }}';
+        let scene, camera, renderer, controls, model;
+        let autoRotate = false;
+        let wireframe = false;
+        let currentMaterial = null;
+        let currentLights = [];
+        
+        // 加载结果文件
+        async function loadResults() {
+            try {
+                const response = await fetch(`/api/results/${sessionId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data.files);
+                    loadSTLModel(data.files);
+                } else {
+                    showError('加载结果失败: ' + data.error);
+                }
+            } catch (error) {
+                showError('加载结果失败: ' + error.message);
+            }
+        }
+        
+        // 显示结果文件
+        function displayResults(files) {
+            const resultsGrid = document.getElementById('results-grid');
+            const resultsContainer = document.getElementById('results-container');
+            const loadingMessage = document.getElementById('loading-message');
+            
+            loadingMessage.style.display = 'none';
+            resultsContainer.style.display = 'block';
+            
+            files.forEach(file => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                
+                let content = `
+                    <h3>${getFileTypeName(file.type)}</h3>
+                    <div class="result-info">
+                        <strong>文件名:</strong> ${file.name}<br>
+                        <strong>大小:</strong> ${formatFileSize(file.size)}<br>
+                        <strong>类型:</strong> ${file.type}
+                    </div>
+                `;
+                
+                if (file.type === 'image' || file.type === 'original_image') {
+                    content += `<img src="/files/${sessionId}/${file.name}" class="result-image" alt="${file.name}">`;
+                }
+                
+                content += `<a href="/files/${sessionId}/${file.name}" class="download-btn" download>下载文件</a>`;
+                
+                card.innerHTML = content;
+                resultsGrid.appendChild(card);
+            });
+        }
+        
+        // 获取文件类型名称
+        function getFileTypeName(type) {
+            const names = {
+                'original_image': '📷 原图文件',
+                'image': '🖼️ 图片文件',
+                'stl': '🔧 STL模型文件',
+                'other': '📄 其他文件'
+            };
+            return names[type] || '📄 文件';
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 加载STL模型
+        function loadSTLModel(files) {
+            const stlFile = files.find(file => file.type === 'stl');
+            if (!stlFile) {
+                document.querySelector('#stl-container .loading-message').innerHTML = '未找到STL文件';
+                return;
+            }
+            
+            initThreeJS();
+            loadSTLFile(`/files/${sessionId}/${stlFile.name}`);
+        }
+        
+        // 初始化Three.js
+        function initThreeJS() {
+            const container = document.getElementById('stl-container');
+            
+            // 创建场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+            
+            // 创建相机
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 0, 5);
+            
+            // 创建渲染器
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            // 清空容器并添加渲染器
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+            
+            // 添加控制器
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // 添加默认灯光
+            addLighting('default');
+            
+            // 开始渲染循环
+            animate();
+        }
+        
+        // 加载STL文件
+        function loadSTLFile(filePath) {
+            const loader = new THREE.STLLoader();
+            
+            loader.load(filePath, function(geometry) {
+                // 创建默认材质
+                currentMaterial = createMaterial('standard');
+                currentMaterial.wireframe = wireframe;
+                
+                // 创建网格
+                model = new THREE.Mesh(geometry, currentMaterial);
+                model.castShadow = true;
+                model.receiveShadow = true;
+                
+                // 计算边界框并居中
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+                
+                // 添加到场景
+                scene.add(model);
+                
+                // 调整相机位置
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                camera.position.set(maxDim, maxDim, maxDim);
+                controls.target.set(0, 0, 0);
+                controls.update();
+                
+            }, function(progress) {
+                console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
+            }, function(error) {
+                console.error('Error loading STL:', error);
+                document.querySelector('#stl-container').innerHTML = '<div class="loading-message">❌ 加载STL文件失败</div>';
+            });
+        }
+        
+        // 渲染循环
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (controls) {
+                controls.update();
+            }
+            
+            if (model && autoRotate) {
+                model.rotation.y += 0.01;
+            }
+            
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+        
+        // 重置视角
+        function resetView() {
+            if (controls && camera) {
+                camera.position.set(0, 0, 5);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            }
+        }
+        
+        // 切换线框模式
+        function toggleWireframe() {
+            wireframe = !wireframe;
+            if (model) {
+                model.traverse((child) => {
+                    if (child.isMesh && child.material) {
+                        child.material.wireframe = wireframe;
+                    }
+                });
+            }
+        }
+        
+        // 切换自动旋转
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+        }
+        
+        // 颜色控制
+        function changeColor() {
+            if (!model) return;
+            
+            const colorSelector = document.getElementById('color-selector');
+            const color = colorSelector.value;
+            
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    if (currentMaterial) {
+                        currentMaterial.color.setHex(color.replace('#', '0x'));
+                    } else {
+                        child.material.color.setHex(color.replace('#', '0x'));
+                    }
+                }
+            });
+        }
+        
+        // 材质控制
+        function changeMaterial() {
+            if (!model) return;
+            
+            const materialSelector = document.getElementById('material-selector');
+            const materialType = materialSelector.value;
+            
+            // 清除旧材质
+            if (currentMaterial) {
+                currentMaterial.dispose();
+            }
+            
+            // 创建新材质
+            currentMaterial = createMaterial(materialType);
+            
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.material = currentMaterial.clone();
+                }
+            });
+        }
+        
+        // 创建材质
+        function createMaterial(type) {
+            const colorSelector = document.getElementById('color-selector');
+            const color = colorSelector.value;
+            
+            switch(type) {
+                case 'metal':
+                    return new THREE.MeshStandardMaterial({
+                        color: color,
+                        metalness: 0.9,
+                        roughness: 0.1,
+                        envMapIntensity: 1.0
+                    });
+                case 'plastic':
+                    return new THREE.MeshStandardMaterial({
+                        color: color,
+                        metalness: 0.0,
+                        roughness: 0.3
+                    });
+                case 'wood':
+                    return new THREE.MeshStandardMaterial({
+                        color: color,
+                        metalness: 0.0,
+                        roughness: 0.8
+                    });
+                case 'glass':
+                    return new THREE.MeshPhysicalMaterial({
+                        color: color,
+                        metalness: 0.0,
+                        roughness: 0.0,
+                        transmission: 0.9,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                default: // standard
+                    return new THREE.MeshStandardMaterial({
+                        color: color,
+                        metalness: 0.0,
+                        roughness: 0.5
+                    });
+            }
+        }
+        
+        // 灯光控制
+        function changeLighting() {
+            if (!scene) return;
+            
+            const lightingSelector = document.getElementById('lighting-selector');
+            const lightingType = lightingSelector.value;
+            
+            // 清除旧灯光
+            currentLights.forEach(light => {
+                scene.remove(light);
+            });
+            currentLights = [];
+            
+            // 添加新灯光
+            addLighting(lightingType);
+        }
+        
+        // 添加灯光
+        function addLighting(type) {
+            switch(type) {
+                case 'bright':
+                    // 明亮灯光
+                    const brightAmbient = new THREE.AmbientLight(0xffffff, 0.8);
+                    const brightDirectional = new THREE.DirectionalLight(0xffffff, 1.0);
+                    brightDirectional.position.set(5, 5, 5);
+                    scene.add(brightAmbient);
+                    scene.add(brightDirectional);
+                    currentLights.push(brightAmbient, brightDirectional);
+                    break;
+                    
+                case 'soft':
+                    // 柔和灯光
+                    const softAmbient = new THREE.AmbientLight(0xffffff, 0.6);
+                    const softDirectional = new THREE.DirectionalLight(0xffffff, 0.4);
+                    softDirectional.position.set(3, 3, 3);
+                    scene.add(softAmbient);
+                    scene.add(softDirectional);
+                    currentLights.push(softAmbient, softDirectional);
+                    break;
+                    
+                case 'dramatic':
+                    // 戏剧灯光
+                    const dramaticAmbient = new THREE.AmbientLight(0x404040, 0.3);
+                    const dramaticDirectional = new THREE.DirectionalLight(0xffffff, 1.2);
+                    dramaticDirectional.position.set(10, 10, 5);
+                    dramaticDirectional.castShadow = true;
+                    scene.add(dramaticAmbient);
+                    scene.add(dramaticDirectional);
+                    currentLights.push(dramaticAmbient, dramaticDirectional);
+                    break;
+                    
+                case 'studio':
+                    // 工作室灯光
+                    const studioAmbient = new THREE.AmbientLight(0xffffff, 0.4);
+                    const studioKey = new THREE.DirectionalLight(0xffffff, 0.8);
+                    studioKey.position.set(5, 5, 5);
+                    const studioFill = new THREE.DirectionalLight(0xffffff, 0.3);
+                    studioFill.position.set(-3, 2, 3);
+                    scene.add(studioAmbient);
+                    scene.add(studioKey);
+                    scene.add(studioFill);
+                    currentLights.push(studioAmbient, studioKey, studioFill);
+                    break;
+                    
+                default: // default
+                    // 默认灯光
+                    const defaultAmbient = new THREE.AmbientLight(0xffffff, 0.6);
+                    const defaultDirectional = new THREE.DirectionalLight(0xffffff, 0.8);
+                    defaultDirectional.position.set(5, 5, 5);
+                    scene.add(defaultAmbient);
+                    scene.add(defaultDirectional);
+                    currentLights.push(defaultAmbient, defaultDirectional);
+                    break;
+            }
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            const errorMessage = document.getElementById('error-message');
+            const loadingMessage = document.getElementById('loading-message');
+            
+            loadingMessage.style.display = 'none';
+            errorMessage.style.display = 'block';
+            errorMessage.textContent = message;
+        }
+        
+        // 拓竹打开功能
+        function openInBambu() {
+            // 查找STL文件
+            fetch(`/api/results/${sessionId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.files) {
+                        const stlFile = data.files.find(file => file.type === 'stl');
+                        if (stlFile) {
+                            // 创建下载链接
+                            const downloadUrl = `/files/${sessionId}/${stlFile.name}`;
+                            const fullUrl = window.location.origin + downloadUrl;
+                            
+                            // 显示选项对话框
+                            const options = [
+                                '1. 下载STL文件到本地',
+                                '2. 复制文件链接到剪贴板',
+                                '3. 在新标签页中打开文件',
+                                '4. 取消'
+                            ];
+                            
+                            const choice = prompt(`请选择操作方式：\n\n${options.join('\n')}\n\n输入数字 (1-4):`);
+                            
+                            switch(choice) {
+                                case '1':
+                                    // 直接下载文件
+                                    const downloadLink = document.createElement('a');
+                                    downloadLink.href = downloadUrl;
+                                    downloadLink.download = stlFile.name;
+                                    downloadLink.style.display = 'none';
+                                    document.body.appendChild(downloadLink);
+                                    downloadLink.click();
+                                    document.body.removeChild(downloadLink);
+                                    alert('STL文件已开始下载，下载完成后可以在拓竹应用中打开');
+                                    break;
+                                    
+                                case '2':
+                                    // 复制链接到剪贴板
+                                    navigator.clipboard.writeText(fullUrl).then(() => {
+                                        alert('文件链接已复制到剪贴板！\n\n请打开拓竹应用，然后：\n1. 点击"打开文件"\n2. 粘贴链接或选择下载的文件');
+                                    }).catch(() => {
+                                        // 备用方案：显示链接让用户手动复制
+                                        prompt('请复制以下链接到拓竹应用中打开：', fullUrl);
+                                    });
+                                    break;
+                                    
+                                case '3':
+                                    // 在新标签页中打开
+                                    window.open(downloadUrl, '_blank');
+                                    alert('文件已在新标签页中打开，请右键点击文件选择"另存为"下载到本地，然后在拓竹应用中打开');
+                                    break;
+                                    
+                                case '4':
+                                default:
+                                    // 取消操作
+                                    break;
+                            }
+                        } else {
+                            alert('未找到STL文件');
+                        }
+                    } else {
+                        alert('无法获取文件信息');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading files:', error);
+                    alert('加载文件失败');
+                });
+        }
+        
+        // 页面加载完成后开始加载结果
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('loading-message').style.display = 'block';
+            loadResults();
+        });
+        
+        // 窗口大小改变时调整渲染器大小
+        window.addEventListener('resize', function() {
+            if (renderer && camera) {
+                const container = document.getElementById('stl-container');
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        });
+    </script>
+</body>
+</html>

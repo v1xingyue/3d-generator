@@ -1,0 +1,64 @@
+# Hunyuan3D Application Configuration
+# This file contains all configuration settings for the application
+
+app:
+  # Flask application settings
+  secret_key: "your-secret-key-here-change-in-production"
+  debug: true
+  host: "0.0.0.0"
+  port: 9000
+  max_content_length: 16777216  # 16MB in bytes
+  upload_folder: "uploads"
+  allowed_extensions:
+    - "png"
+    - "jpg"
+    - "jpeg"
+    - "gif"
+    - "bmp"
+
+database:
+  # Database settings
+  type: "sqlite"  # mysql, sqlite, postgresql
+  path: "app_data.db"  # Only for sqlite
+  cleanup_days: 30  # Days to keep old records
+  
+  # MySQL configuration (when type: "mysql")
+  # Uncomment and configure these when using MySQL:
+  # type: "mysql"
+  # host: "localhost"
+  # port: 3306
+  # username: "hunyuan3d"
+  # password: "your-mysql-password"
+  # database: "hunyuan3d"
+  # charset: "utf8mb4"
+  
+  # PostgreSQL configuration (when type: "postgresql")
+  # Uncomment and configure these when using PostgreSQL:
+  # type: "postgresql"
+  # host: "localhost"
+  # port: 5432
+  # username: "hunyuan3d"
+  # password: "your-postgresql-password"
+  # database: "hunyuan3d"
+
+api:
+  # OpenRouter API settings for image generation
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    api_key: "YOUR_OPENROUTER_API_KEY"
+    model: "google/gemini-2.5-flash-image-preview"
+  
+  # TencentCloud API settings for 3D generation
+  tencentcloud:
+    secret_id: "YOUR_TENCENTCLOUD_SECRET_ID"
+    secret_key: "YOUR_TENCENTCLOUD_SECRET_KEY"
+    region: "YOUR_TENCENTCLOUD_REGION"
+    endpoint: "ai3d.tencentcloudapi.com"
+    version: "2025-05-13"
+  
+
+workflow:
+  # 3D generation workflow settings
+  max_wait_time: 600  # Maximum wait time in seconds
+  check_interval: 10  # Polling interval in seconds
+  base_output_dir: "test_output"

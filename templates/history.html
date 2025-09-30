@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史记录 - 图片转3D模型生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+        }
+        
+        .nav-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .nav-btn.secondary {
+            background: #6c757d;
+        }
+        
+        .nav-btn.secondary:hover {
+            background: #5a6268;
+        }
+        
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .history-item {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .history-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .history-item.completed {
+            border-left: 4px solid #4caf50;
+        }
+        
+        .history-item.error {
+            border-left: 4px solid #f44336;
+        }
+        
+        .history-item.processing {
+            border-left: 4px solid #ff9800;
+        }
+        
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .session-id {
+            font-family: 'Courier New', monospace;
+            background: #e1e5e9;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-badge.completed {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .status-badge.error {
+            background: #ffe6e6;
+            color: #d32f2f;
+        }
+        
+        .status-badge.processing {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .item-content {
+            margin-bottom: 15px;
+        }
+        
+        .filename {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+        
+        .upload-time {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .style-info {
+            color: #667eea;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        
+        .item-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .action-btn.secondary {
+            background: #6c757d;
+        }
+        
+        .action-btn.secondary:hover {
+            background: #5a6268;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .empty-state h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .empty-state p {
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            background: #5a6fd8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 历史记录</h1>
+            <p>查看所有生成任务的历史记录</p>
+        </div>
+        
+        <div class="content">
+            <div class="nav-buttons">
+                <a href="/" class="nav-btn">🏠 返回首页</a>
+                <a href="/history" class="nav-btn secondary">🔄 刷新</a>
+            </div>
+            
+            <div id="history-content">
+                {% if history_list %}
+                    <div class="history-grid">
+                        {% for item in history_list %}
+                        <div class="history-item {{ item.status }}" onclick="viewResults('{{ item.session_id }}')">
+                            <div class="item-header">
+                                <span class="session-id">{{ item.session_id }}</span>
+                                <span class="status-badge {{ item.status }}">
+                                    {% if item.status == 'completed' %}✅ 完成
+                                    {% elif item.status == 'error' %}❌ 失败
+                                    {% else %}⏳ 处理中{% endif %}
+                                </span>
+                            </div>
+                            
+                            <div class="item-content">
+                                <div class="filename">{{ item.filename }}</div>
+                                <div class="upload-time">📅 {{ item.upload_time }}</div>
+                                <div class="style-info">🎨 {{ item.style }}</div>
+                            </div>
+                            
+                            <div class="item-actions">
+                                {% if item.status == 'completed' %}
+                                    <a href="/results/{{ item.session_id }}" class="action-btn">查看结果</a>
+                                {% elif item.status == 'error' %}
+                                    <a href="/progress/{{ item.session_id }}" class="action-btn secondary">查看详情</a>
+                                {% else %}
+                                    <a href="/progress/{{ item.session_id }}" class="action-btn">查看进度</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <h3>📭 暂无历史记录</h3>
+                        <p>您还没有上传过任何图片，开始您的第一次3D模型生成吧！</p>
+                        <a href="/" class="refresh-btn">开始生成</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function viewResults(sessionId) {
+            // 检查会话状态
+            fetch(`/api/progress/${sessionId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'completed') {
+                        window.location.href = `/results/${sessionId}`;
+                    } else if (data.status === 'error') {
+                        window.location.href = `/progress/${sessionId}`;
+                    } else {
+                        window.location.href = `/progress/${sessionId}`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking session status:', error);
+                    window.location.href = `/progress/${sessionId}`;
+                });
+        }
+        
+        // 自动刷新页面（每30秒）
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>
